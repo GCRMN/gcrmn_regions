@@ -4,11 +4,12 @@ library(tidyverse)
 library(sf)
 library(extrafont)
 windowsFonts("Open Sans" = windowsFont("Open Sans"))
+font_choose <- "Open Sans"
 
 # 2. Load and assign GCRMN region and subregion ----
 
-data_gcrmn_regions <- st_read("data/meow/Marine_Ecoregions_Of_the_World__MEOW_.shp") %>% 
-  st_transform(crs = 4326) %>% 
+data_gcrmn_regions <- st_read("data/meow/Marine_Ecoregions_Of_the_World__MEOW_.shp") |> 
+  st_transform(crs = 4326) |> 
   # GCRMN region
   mutate(region = case_when(ECO_CODE_X %in% c(202, 203, 204, 205, 206, 207, 208, 209, 210, 211,
                                               120, 145, 144, 141, 140, 142, 143, 150, 151) ~ "Australia",
@@ -26,7 +27,7 @@ data_gcrmn_regions <- st_read("data/meow/Marine_Ecoregions_Of_the_World__MEOW_.s
                             ECO_CODE_X %in% c(122, 123, 124, 125, 134, 135, 136, 137, 138,
                                               149, 148, 147, 153, 154, 152, 159,
                                               162, 158, 161, 160, 156, 155, 157, 146) ~ "Pacific",
-                            TRUE ~ NA_character_)) %>% 
+                            TRUE ~ NA_character_)) |> 
   # GCRMN subregion
   mutate(subregion = case_when(
     # ROPME
@@ -91,22 +92,22 @@ data_gcrmn_regions <- st_read("data/meow/Marine_Ecoregions_Of_the_World__MEOW_.s
     ECO_CODE_X %in% c(67, 68) ~ 4,
     ECO_CODE_X %in% c(65) ~ 5,
     ECO_CODE_X %in% c(43, 69, 70) ~ 6,
-    TRUE ~ NA_integer_)) %>% 
-  st_as_sf() %>% 
-  rename(ecoregion = ECOREGION) %>% 
-  group_by(region, subregion, ecoregion) %>% 
-  summarise() %>% 
-  ungroup() %>% 
-  drop_na(region, subregion) %>% 
-  st_as_sf() %>% 
+    TRUE ~ NA_integer_)) |> 
+  st_as_sf() |> 
+  rename(ecoregion = ECOREGION) |> 
+  group_by(region, subregion, ecoregion) |> 
+  summarise() |> 
+  ungroup() |> 
+  drop_na(region, subregion) |> 
+  st_as_sf() |> 
   mutate(ecoregion = str_replace_all(ecoregion,
   "Fernando de Naronha and Atoll das Rocas",
   "Fernando de Noronha and Rocas Atoll"))
 
 # 3. Fill holes within polygons ----
 
-data_gcrmn_regions <- nngeo::st_remove_holes(data_gcrmn_regions) %>% 
-  st_transform(crs = 4326) %>% 
+data_gcrmn_regions <- nngeo::st_remove_holes(data_gcrmn_regions) |> 
+  st_transform(crs = 4326) |> 
   st_make_valid()
 
 # 4. Split PERGSA 1 into RSGA 1 and 2 ----
@@ -127,44 +128,44 @@ data_rsga2 <- matrix(c(
   35.619, 23.961,
   35.490, 24.051,
   31.379, 23.155), # closing (repeat the first line)
-  ncol = 2, byrow = TRUE) %>% 
-  list(.) %>% 
-  st_polygon() %>% 
-  st_sfc(., crs = 4326) %>% 
+  ncol = 2, byrow = TRUE) |> 
+  list() |> 
+  st_polygon() |> 
+  st_sfc(crs = 4326) |> 
   st_as_sf()
   
 ## 4.2 Intersect with other polygons ----
 
-data_rsga1_before <- data_gcrmn_regions %>% 
+data_rsga1_before <- data_gcrmn_regions |> 
   filter(region == "RSGA" & subregion == 1)
 
-rsga2 <- st_intersection(data_rsga1_before, data_rsga2) %>% 
+rsga2 <- st_intersection(data_rsga1_before, data_rsga2) |> 
   mutate(region = "RSGA",
          subregion = 2,
          ecoregion = "Central Red Sea")
 
-rsga1 <- st_difference(data_rsga1_before, data_rsga2) %>% 
+rsga1 <- st_difference(data_rsga1_before, data_rsga2) |> 
   mutate(region = "RSGA",
          subregion = 1,
          ecoregion = "Northern Red Sea")
   
-data_gcrmn_regions <- data_gcrmn_regions %>% 
-  filter(!(region == "RSGA" & subregion == 1)) %>% 
-  bind_rows(., rsga2) %>% 
-  bind_rows(., rsga1) 
+data_gcrmn_regions <- data_gcrmn_regions |> 
+  filter(!(region == "RSGA" & subregion == 1)) |> 
+  bind_rows(rsga2) |> 
+  bind_rows(rsga1) 
   
 rm(rsga1, rsga2, data_rsga1_before, data_rsga2)
 
 # 5. Change RSGA / ROPME boundary ----
 
-data_eez_yemen <- st_read("data/eez/eez_v12.shp") %>% 
+data_eez_yemen <- st_read("data/eez/eez_v12.shp") |> 
   filter(SOVEREIGN1 == "Yemen")
 
-data_rsga_4 <- data_gcrmn_regions %>% 
+data_rsga_4 <- data_gcrmn_regions |> 
   filter(region == "RSGA" & subregion == 4)
   
-data_eez_yemen <- st_difference(data_eez_yemen, data_rsga_4) %>% 
-  st_cast("POLYGON") %>% 
+data_eez_yemen <- st_difference(data_eez_yemen, data_rsga_4) |> 
+  st_cast("POLYGON") |> 
   filter(row_number() == 4)
 
 data_rectangle <- matrix(c(
@@ -173,32 +174,32 @@ data_rectangle <- matrix(c(
   52.5, 12,
   47.5, 12,
   47.5, as.numeric(st_bbox(data_rsga_4)$ymax)), # closing (repeat the first line)
-  ncol = 2, byrow = TRUE) %>% 
-  list(.) %>% 
-  st_polygon() %>% 
-  st_sfc(., crs = 4326) %>% 
+  ncol = 2, byrow = TRUE) |> 
+  list() |> 
+  st_polygon() |> 
+  st_sfc(crs = 4326) |> 
   st_as_sf()
 
-data_rsga_4 <- st_union(data_rsga_4, data_eez_yemen) %>% 
-  st_union(., data_rectangle) %>% 
+data_rsga_4 <- st_union(data_rsga_4, data_eez_yemen) |> 
+  st_union(data_rectangle) |> 
   select(region, subregion, ecoregion)
 
-data_ropme_3 <- data_gcrmn_regions %>% 
-  filter(region == "ROPME" & subregion == 3) %>% 
-  st_difference(., data_rsga_4) %>% 
+data_ropme_3 <- data_gcrmn_regions |> 
+  filter(region == "ROPME" & subregion == 3) |> 
+  st_difference(data_rsga_4) |> 
   select(region, subregion, ecoregion)
 
-data_gcrmn_regions <- data_gcrmn_regions %>% 
-  filter(!(region == "RSGA" & subregion == 4)) %>% 
-  filter(!(region == "ROPME" & subregion == 3)) %>% 
-  bind_rows(., data_rsga_4) %>% 
-  bind_rows(., data_ropme_3)
+data_gcrmn_regions <- data_gcrmn_regions |> 
+  filter(!(region == "RSGA" & subregion == 4)) |> 
+  filter(!(region == "ROPME" & subregion == 3)) |> 
+  bind_rows(data_rsga_4) |> 
+  bind_rows(data_ropme_3)
 
 rm(data_rectangle, data_eez_yemen, data_rsga_4, data_ropme_3)
 
 # 6. Add subregion names ----
 
-data_gcrmn_regions <- data_gcrmn_regions %>% 
+data_gcrmn_regions <- data_gcrmn_regions |> 
   mutate(subregion_name = case_when(region == "Australia" & subregion == 1 ~ "Cocos Keeling and Christmas Island",
                                     region == "Australia" & subregion == 2 ~ "Central West Australian Shelf",
                                     region == "Australia" & subregion == 3 ~ "Northwest Australian Shelf",
@@ -251,92 +252,131 @@ data_gcrmn_regions <- data_gcrmn_regions %>%
                                     region == "WIO" & subregion == 2 ~ "Seychelles",
                                     region == "WIO" & subregion == 3 ~ "Mascarene Islands",
                                     region == "WIO" & subregion == 4 ~ "Madagascar and Comoros",
-                                    region == "WIO" & subregion == 5 ~ "Bight of Sofala")) %>% 
+                                    region == "WIO" & subregion == 5 ~ "Bight of Sofala")) |> 
   mutate(subregion = paste(region, subregion, sep = " "))
 
 # 7. Export the data ----
 
 ## 7.1 Ecoregions ----
 
-data_gcrmn_ecoregions <- data_gcrmn_regions %>% 
-  group_by(region, subregion, subregion_name, ecoregion) %>% 
-  summarise(geometry = st_union(geometry)) %>% 
+data_gcrmn_ecoregions <- data_gcrmn_regions |> 
+  group_by(region, subregion, subregion_name, ecoregion) |> 
+  summarise(geometry = st_union(geometry)) |> 
   ungroup()
 
-data_gcrmn_ecoregions <- nngeo::st_remove_holes(data_gcrmn_ecoregions) %>% 
-  st_transform(crs = 4326) %>% 
+data_gcrmn_ecoregions <- nngeo::st_remove_holes(data_gcrmn_ecoregions) |> 
+  st_transform(crs = 4326) |> 
   st_make_valid()
 
-save(data_gcrmn_ecoregions, file = "data/gcrmn-regions/gcrmn_ecoregions.RData")
-
-st_write(obj = data_gcrmn_ecoregions, dsn = "data/gcrmn-regions/gcrmn_ecoregions.shp", delete_dsn = TRUE)
+st_write(obj = data_gcrmn_ecoregions,
+         dsn = "data/gcrmn-regions/gcrmn_ecoregions.gpkg",
+         layer = "gcrmn_ecoregions", delete_layer = TRUE)
 
 ## 7.2 GCRMN subregions ----
 
-data_gcrmn_subregions <- data_gcrmn_regions %>% 
-  select(-ecoregion) %>% 
-  group_by(region, subregion, subregion_name) %>% 
-  summarise(geometry = st_union(geometry)) %>% 
-  ungroup() %>% 
-  nngeo::st_remove_holes(.) %>% 
-  st_transform(crs = 4326) %>% 
+data_gcrmn_subregions <- data_gcrmn_regions |> 
+  select(-ecoregion) |> 
+  group_by(region, subregion, subregion_name) |> 
+  summarise(geometry = st_union(geometry)) |> 
+  ungroup() |> 
+  nngeo::st_remove_holes() |> 
+  st_transform(crs = 4326) |> 
   st_make_valid()
 
-save(data_gcrmn_subregions, file = "data/gcrmn-regions/gcrmn_subregions.RData")
-
-st_write(obj = data_gcrmn_subregions, dsn = "data/gcrmn-regions/gcrmn_subregions.shp", delete_dsn = TRUE)
+st_write(obj = data_gcrmn_subregions,
+         dsn = "data/gcrmn-regions/gcrmn_subregions.gpkg",
+         layer = "gcrmn_subregions", delete_layer = TRUE)
 
 ## 7.3 GCRMN regions ----
 
-data_gcrmn_regions <- data_gcrmn_regions %>% 
-  select(-subregion, -subregion_name, -ecoregion) %>% 
-  group_by(region) %>% 
-  summarise(geometry = st_union(geometry)) %>% 
+data_gcrmn_regions <- data_gcrmn_regions |> 
+  select(-subregion, -subregion_name, -ecoregion) |> 
+  group_by(region) |> 
+  summarise(geometry = st_union(geometry)) |> 
   ungroup()
 
-data_gcrmn_regions <- nngeo::st_remove_holes(data_gcrmn_regions) %>% 
-  st_transform(crs = 4326) %>% 
+data_gcrmn_regions <- nngeo::st_remove_holes(data_gcrmn_regions) |> 
+  st_transform(crs = 4326) |> 
   st_make_valid()
 
-save(data_gcrmn_regions, file = "data/gcrmn-regions/gcrmn_regions.RData")
-
-st_write(obj = data_gcrmn_regions, dsn = "data/gcrmn-regions/gcrmn_regions.shp", delete_dsn = TRUE)
+st_write(obj = data_gcrmn_regions,
+         dsn = "data/gcrmn-regions/gcrmn_regions.gpkg",
+         layer = "gcrmn_regions", delete_layer = TRUE)
 
 # 8. Make the plot ----
 
-## 8.1 Load Natural Earth Data ----
+crs_pacific <- "+proj=eqearth +lon_0=160 +datum=WGS84 +units=m +no_defs"
 
-data_country <- st_read("data/natural-earth-data/ne_10m_admin_0_countries/ne_10m_admin_0_countries.shp") %>% 
-  st_transform(crs = "+proj=eqearth")
+## 8.1 Load data ----
 
-data_graticules <- st_read("data/natural-earth-data/ne_10m_graticules_20/ne_10m_graticules_20.shp")%>% 
-  st_transform(crs = "+proj=eqearth")
+data_land <- st_read("data/natural-earth-data/ne_10m_admin_0_countries/ne_10m_admin_0_countries.shp") |> 
+  st_transform(4326) %>%
+  st_break_antimeridian(lon_0 = 160) %>%
+  st_transform(crs = crs_pacific)
 
-## 8.2 Change projection of GCRMN regions ----
+data_graticules <- st_read("data/natural-earth-data/ne_10m_graticules_20/ne_10m_graticules_20.shp")|> 
+  st_transform(4326) %>%
+  st_break_antimeridian(lon_0 = 160) %>%
+  st_transform(crs = crs_pacific)
 
-data_gcrmn_regions <- data_gcrmn_regions %>% 
-  st_transform(crs = "+proj=eqearth")
+data_regions <- read_sf("data/gcrmn-regions/gcrmn_regions.gpkg") %>% 
+  st_transform(4326) %>%
+  st_break_antimeridian(lon_0 = 160) %>%
+  st_transform(crs = crs_pacific)
 
-## 8.3 Create the border of background map ----
+# Merge the Pacific polygons
+data_pacific <- data_regions %>%
+  filter(region == "Pacific") %>%
+  st_buffer(1000) %>%
+  summarise(region = "Pacific",
+            geom = st_union(geom)) %>%
+  st_buffer(-1000)
 
-lats <- c(90:-90, -90:90, 90)
-longs <- c(rep(c(180, -180), each = 181), 180)
+# Recombine with all other regions
+data_regions <- data_regions %>%
+  filter(region != "Pacific") %>%
+  bind_rows(data_pacific)
 
-background_map_border <- list(cbind(longs, lats)) %>%
-  st_polygon() %>%
-  st_sfc(crs = 4326) %>% 
-  st_sf() %>%
-  st_transform(crs = "+proj=eqearth")
+## 8.2 Create the border of background map ----
+
+lon_min <- -20 + 0.001
+lon_max <- 340 - 0.001
+
+lon_seq <- seq(lon_min, lon_max, length.out = 1000)
+
+border_coords <- rbind(
+  
+  # Bottom edge
+  cbind(lon_seq, -89.999),
+  
+  # Right edge
+  cbind(lon_max, seq(-89.999, 89.999, length.out = 500)),
+  
+  # Top edge
+  cbind(rev(lon_seq), 89.999),
+  
+  # Left edge
+  cbind(lon_min, seq(89.999, -89.999, length.out = 500))
+)
+
+border_coords <- rbind(
+  border_coords,
+  border_coords[1, ]
+)
+
+background_map_border <- border_coords %>%
+  st_linestring() %>%
+  st_sfc(crs = 4326) %>%
+  st_transform(crs_pacific)
 
 ## 8.4 Create the plot ----
 
 ggplot() +
-  geom_sf(data = background_map_border, fill = "white", color = "grey30", linewidth = 0.25) +
   geom_sf(data = data_graticules, color = "#ecf0f1", linewidth = 0.25) +
   geom_sf(data = background_map_border, fill = NA, color = "grey30", linewidth = 0.25) +
-  geom_sf(data = data_gcrmn_regions, aes(fill = region)) +
-  geom_sf(data = data_country, color = "#24252a", fill = "#dadfe1") +
-  theme(text = element_text(family = "Open Sans"),
+  geom_sf(data = data_regions, aes(fill = region), color = "white", show.legend = TRUE, linewidth = 0.3) +
+  geom_sf(data = data_land, color = "#24252a", fill = "#dadfe1") +
+  theme(text = element_text(family = font_choose),
         axis.ticks = element_blank(),
         axis.text = element_blank(),
         legend.position = "bottom",
@@ -346,4 +386,4 @@ ggplot() +
         plot.background = element_rect(fill = "transparent", color = NA)) +
   guides(fill = guide_legend(override.aes = list(size = 5, color = NA)))
 
-ggsave("figs/map_regions.png", bg = "transparent", height = 5, width = 8, dpi = 300)
+ggsave("figs/map_regions.png", bg = "transparent", height = 6, width = 8, dpi = 300)
