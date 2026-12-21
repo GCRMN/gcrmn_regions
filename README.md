@@ -24,14 +24,14 @@ The goal of this repository is to provide the R code used to create the 10 GCRMN
 
 The raw data used to create the GCRMN regions, subregions, and ecoregions, were derived from the *Marine Ecoregions of the World* ([Spalding *et al.*, 2007](https://doi.org/10.1641/B570707)) and the World Exclusive Economic Zones ([Flanders Marine Institute, 2023](https://www.marineregions.org/downloads.php)).
 
-The ecoregions were aggregated to create the 10 GCRMN regions, the 53 GCRMN subregions, and the 110 GCRMN ecoregions. The resulting data are located in `data\gcrmn-regions`, either in RData (*gcrmn_regions.RData*, *gcrmn_subregions.RData*, and *gcrmn_ecoregions.RData*) or in shapefile format (*gcrmn_regions.shp*, *gcrmn_subregions.shp*, and *gcrmn_ecoregions.shp*).
+The ecoregions were aggregated to create the 10 GCRMN regions, the 53 GCRMN subregions, and the 110 GCRMN ecoregions. The resulting data are located in `data\gcrmn-regions` and are available in GeoPackage format (*gcrmn_regions.gpkg*, *gcrmn_subregions.gpkg*, and *gcrmn_ecoregions.gpkg*).
 
 
 ## 3. How to cite this dataset?
 
 When using this dataset, please use the following citation: 
 
-> GCRMN (2025). Global Coral Reef Monitoring Network (GCRMN) boundaries of regions, subregions, and ecoregions. Downloaded from https://github.com/GCRMN/gcrmn_regions. Accessed on YEAR-MONTH-DAY.
+> GCRMN (2027). Global Coral Reef Monitoring Network (GCRMN) boundaries of regions, subregions, and ecoregions. Downloaded from https://github.com/GCRMN/gcrmn_regions. Accessed on YEAR-MONTH-DAY.
 
 
 ## 4. References

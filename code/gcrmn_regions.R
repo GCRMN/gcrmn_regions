@@ -386,4 +386,4 @@ ggplot() +
         plot.background = element_rect(fill = "transparent", color = NA)) +
   guides(fill = guide_legend(override.aes = list(size = 5, color = NA)))
 
-ggsave("figs/map_regions.png", bg = "transparent", height = 6, width = 8, dpi = 300)
+ggsave("figs/map_regions.png", bg = "transparent", height = 5.5, width = 8, dpi = 300)
